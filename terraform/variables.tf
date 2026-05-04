@@ -1,0 +1,84 @@
+variable "tags" {
+    description = "Tags to apply to all resource"
+    type        = map(string)
+    default     = {}
+}
+
+variable "subscription_id" {
+    description = "Azure Subscription ID"
+    type        = string
+}
+
+variable "location" {
+    description = "Azure region"
+    type        = string
+    default     = "southeastasia"
+}
+
+variable "environment" {
+    description = "The environment name (dev, uat, prod)"
+    type        = string
+    default     = "dev"
+
+    validation {
+        condition = contains(["dev", "uat", "prod"], var.environment)
+        error_message = "Environment must be one of: dev, uat, prod"
+    }
+}
+
+# resource group 
+variable "resource_group_name" {
+    description = "Azure resource group name"
+    type        = string
+    default     = "rg-main"
+}
+
+# Network
+variable "vnet_name" {
+    description = "Azure virtual network name"
+    type        = string
+    default     = "vnet-main"
+}
+
+
+variable "vnet_address_space" {
+    description = "Azure virtual network address space"
+    type        = string
+    default     = "10.0.0.0/16"
+}
+
+variable "subnet_address_prefixes" {
+    description = "Azure subnet address prefixes"
+    type        = string
+    default     = "10.0.0.0/24"
+}
+
+variable "vm_name" {
+    description = "Vm Instance name"
+    type = string
+    default = "vm-main"
+}
+
+variable "vm_size" {
+    description = "Vm Size"
+    type = string
+    default = "Standard_B1s"
+}
+
+variable "admin_username" {
+    description = "Admin username"
+    type = string
+    default = "azureadmin"
+}
+
+variable "disk_size_gb" {
+    description = "size of os disk in gb"
+    type = number
+    default = 30
+}
+
+variable "allow_ssh_cidrs" {
+    description = "list of cidr blocks to allow ssh access"
+    type = list(string)
+    default = ["0.0.0.0/0"]
+}
