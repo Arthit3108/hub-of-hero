@@ -1,0 +1,21 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - xxx
+    paths:
+      - "terraform/**"
+      - ".github/workflows/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  terraform_apply:
+    name: Terraform Apply
+    uses: ./.github/workflows/apply_terraform.yaml
+    secrets: inherit
+
