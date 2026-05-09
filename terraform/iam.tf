@@ -1,14 +1,4 @@
-
 # Define the list of users to grant access
-variable "team_members" {
-  description = "List of team member emails to grant access"
-  type        = list(string)
-  default     = [
-    "kanlayaphat.prak@kmutt.ac.th",
-    "korawit.srit@kmutt.ac.th",
-    "jirattichai.want@kmutt.ac.th"
-  ]
-}
 
 # 1. Look up existing users in the KMUTT directory
 data "azuread_user" "members" {

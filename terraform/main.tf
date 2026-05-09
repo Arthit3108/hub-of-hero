@@ -1,5 +1,4 @@
 
-
 provider "azurerm" {
     features {}
     subscription_id = var.subscription_id
@@ -134,11 +133,13 @@ resource "azurerm_linux_virtual_machine" "main" {
         disk_size_gb = var.disk_size_gb
     }
 
-    admin_ssh_key {
-        username = var.admin_username
-        public_key = file(pathexpand("~/.ssh/id_rsa.pub"))
+    dynamic "admin_ssh_key" {
+        for_each = var.admin_ssh_keys
+        content {
+            username   = var.admin_username
+            public_key = admin_ssh_key.value
+        }
     }
-
     source_image_reference {
         publisher = "Canonical"
         offer = "0001-com-ubuntu-server-focal"

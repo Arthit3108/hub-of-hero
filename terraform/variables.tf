@@ -82,3 +82,14 @@ variable "allow_ssh_cidrs" {
     type = list(string)
     default = ["0.0.0.0/0"]
 }
+
+variable "admin_ssh_keys" {
+    description = "List of public SSH keys (strings) for all team members including the creator"
+    type        = list(string)
+    default     = []
+}
+
+variable "team_members" {
+  description = "List of team member emails to grant access"
+  type        = list(string)
+}
