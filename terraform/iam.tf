@@ -1,32 +1,16 @@
 
-# Define the list of users to grant access
-variable "team_members" {
-  description = "List of team member emails to grant access"
-  type        = list(string)
-  default     = [
-    "kanlayaphat.prak@kmutt.ac.th",
-    "korawit.srit@kmutt.ac.th",
-    "jirattichai.want@kmutt.ac.th"
-  ]
-}
-
-# 1. Look up existing users in the KMUTT directory
-data "azuread_user" "members" {
-  for_each            = toset(var.team_members)
-  user_principal_name = each.value
-}
-
-# 2. Assign Contributor role to the Resource Group for each user
+# 1. Assign Contributor role to the Resource Group for each user using their Object IDs directly
+# This bypasses the need for "User.Read.All" directory permissions
 resource "azurerm_role_assignment" "resource_group_contributor" {
-  for_each             = data.azuread_user.members
+  for_each             = toset(var.team_members)
   scope                = azurerm_resource_group.main.id
   role_definition_name = "Contributor"
-  principal_id         = each.value.object_id
+  principal_id         = each.value
 
   depends_on = [azurerm_resource_group.main]
 }
 
-# Output the assigned users' names for confirmation
-output "assigned_users" {
-  value = [for u in data.azuread_user.members : "Assigned: ${u.display_name}"]
+# Output the assigned IDs for confirmation
+output "assigned_user_ids" {
+  value = var.team_members
 }
