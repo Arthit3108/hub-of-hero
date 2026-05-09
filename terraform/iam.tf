@@ -1,5 +1,3 @@
-# Define the list of users to grant access
-
 # 1. Look up existing users in the KMUTT directory
 data "azuread_user" "members" {
   for_each            = toset(var.team_members)
