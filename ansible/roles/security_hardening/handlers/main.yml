@@ -1,0 +1,17 @@
+---
+# DESIGN JUSTIFICATION: Restart SSH service to apply security hardening configurations.
+- name: restart_ssh
+  ansible.builtin.service:
+    name: ssh
+    state: restarted
+
+# DESIGN JUSTIFICATION: Reload UFW to apply new firewall rules without dropping connections.
+- name: reload_ufw
+  community.general.ufw:
+    state: reloaded
+
+# DESIGN JUSTIFICATION: Restart fail2ban to apply configuration tuning or updates.
+- name: restart_fail2ban
+  ansible.builtin.service:
+    name: fail2ban
+    state: restarted

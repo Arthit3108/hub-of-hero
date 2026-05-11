@@ -1,0 +1,12 @@
+---
+- name: The Hub of Heroes - Configuration Management
+  hosts: webservers
+  become: yes
+  gather_facts: yes
+
+  # DESIGN JUSTIFICATION: Order roles from base OS config to runtime setup, 
+  # finishing with security hardening to prevent accidental SSH lockout during UFW configuration.
+  roles:
+    - os_config
+    - docker_setup
+    - security_hardening

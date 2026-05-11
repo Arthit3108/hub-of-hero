@@ -18,3 +18,13 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
+
+# Ansible
+*.retry
+ansible.log
+*.key
+*.pem
+id_rsa*
+
+# Inventory
+ansible/inventory/hosts.ini

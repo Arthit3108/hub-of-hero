@@ -1,0 +1,6 @@
+---
+# DESIGN JUSTIFICATION: Handle Docker service restarts upon configuration changes to maintain service continuity.
+- name: restart_docker
+  ansible.builtin.service:
+    name: docker
+    state: restarted

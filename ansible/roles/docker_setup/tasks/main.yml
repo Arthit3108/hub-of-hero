@@ -1,0 +1,39 @@
+---
+# DESIGN JUSTIFICATION: Add Docker GPG apt Key to verify package authenticity (Security best practice).
+- name: Add Docker GPG apt Key
+  ansible.builtin.apt_key:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    state: present
+
+# DESIGN JUSTIFICATION: Add official Docker repository to ensure access to the latest stable Docker CE versions.
+- name: Add Docker Repository
+  ansible.builtin.apt_repository:
+    repo: "deb [arch=amd64] https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable"
+    state: present
+
+# DESIGN JUSTIFICATION: Install Docker CE and Docker Compose plugin as required by the project.
+- name: Install Docker CE and plugins
+  ansible.builtin.apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+      - docker-compose-plugin
+    state: present
+    update_cache: yes
+
+# DESIGN JUSTIFICATION: Ensure Docker service is enabled and running at all times.
+- name: Ensure Docker service is running and enabled
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: yes
+
+# DESIGN JUSTIFICATION: Add the remote user to the docker group to allow running docker commands 
+# without sudo for better user experience.
+- name: Add user to docker group
+  ansible.builtin.user:
+    name: "{{ ansible_user }}"
+    groups: docker
+    append: yes
