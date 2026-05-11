@@ -1,0 +1,32 @@
+---
+# DESIGN JUSTIFICATION: Update all packages to the latest versions for security patching.
+- name: Update apt cache and upgrade all packages
+  ansible.builtin.apt:
+    update_cache: yes
+    upgrade: dist
+    cache_valid_time: 3600
+
+# DESIGN JUSTIFICATION: Set system timezone to Asia/Bangkok as per project requirements.
+- name: Set system timezone to Asia/Bangkok
+  community.general.timezone:
+    name: Asia/Bangkok
+  notify: restart_systemd_timesyncd
+
+# DESIGN JUSTIFICATION: Install essential tools for operations, debugging, and future Docker dependencies.
+- name: Install essential packages
+  ansible.builtin.apt:
+    name:
+      - curl
+      - git
+      - htop
+      - unzip
+      - apt-transport-https
+      - ca-certificates
+      - software-properties-common
+    state: present
+
+# DESIGN JUSTIFICATION: Ensure Python dependencies are present for Ansible modules and system tasks.
+- name: Ensure common dependencies are present
+  ansible.builtin.apt:
+    name: python3-pip
+    state: present

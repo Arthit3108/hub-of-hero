@@ -1,0 +1,7 @@
+---
+# DESIGN JUSTIFICATION: Use handlers for service restarts to ensure they only trigger once 
+# at the end of the playbook if changes were made.
+- name: restart_systemd_timesyncd
+  ansible.builtin.service:
+    name: systemd-timesyncd
+    state: restarted
