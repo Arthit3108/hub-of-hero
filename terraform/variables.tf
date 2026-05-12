@@ -14,6 +14,23 @@ variable "client_id" {
   type        = string
 }
 
+variable "service_principal_object_id" {
+  description = "Object ID of the existing Azure AD service principal used by GitHub Actions"
+  type        = string
+}
+
+variable "manage_github_oidc_credential" {
+  description = "Whether Terraform should manage the GitHub OIDC federated credential via AzureAD/Graph"
+  type        = bool
+  default     = false
+}
+
+variable "application_object_id" {
+  description = "Object ID of the existing Azure AD application (required when manage_github_oidc_credential is true)"
+  type        = string
+  default     = ""
+}
+
 variable "location" {
   description = "Azure region"
   type        = string
