@@ -6,16 +6,47 @@ on:
       - main
     paths:
       - "app/**"
+      - "terraform/**"
+      - ".github/workflows/apply_terraform.yaml"
       - ".github/workflows/cicd.yaml"
   workflow_dispatch:
 
 permissions:
   contents: read
   packages: write
-
+  
 jobs:
+  changes:
+    name: Detect Changes
+    runs-on: ubuntu-latest
+    outputs:
+      terraform: ${{ steps.filter.outputs.terraform }}
+      app: ${{ steps.filter.outputs.app }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Filter paths
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            terraform:
+              - 'terraform/**'
+              - '.github/workflows/apply_terraform.yaml'
+            app:
+              - 'app/**'
+
+  terraform_apply:
+    name: Terraform Apply
+    needs: changes
+    if: needs.changes.outputs.terraform == 'true'
+    uses: ./.github/workflows/apply_terraform.yaml
+    secrets: inherit
+
   test:
     name: Lint & Test
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -35,7 +66,8 @@ jobs:
 
   build:
     name: Build & Push Image
-    needs: test
+    needs: [changes, test]
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -64,7 +96,8 @@ jobs:
 
   deploy:
     name: Deploy & Rollback
-    needs: build
+    needs: [changes, build]
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     env:
       DEPLOY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
