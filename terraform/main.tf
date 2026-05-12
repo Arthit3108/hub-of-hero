@@ -12,6 +12,11 @@ locals {
   })
 }
 
+# Keep ACR name globally unique within Azure.
+resource "random_id" "acr_suffix" {
+  byte_length = 3
+}
+
 # resource group 
 resource "azurerm_resource_group" "main" {
   name     = "${var.resource_group_name}-${var.environment}"
@@ -115,6 +120,15 @@ resource "azurerm_network_interface" "main" {
   }
 }
 
+# container registry
+resource "azurerm_container_registry" "main" {
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+  name                = "acr${var.environment}${random_id.acr_suffix.hex}"
+  sku                 = "Basic"
+
+  tags = local.common_tags
+}
 
 # Vm instance 
 resource "azurerm_linux_virtual_machine" "main" {
