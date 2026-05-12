@@ -122,10 +122,10 @@ resource "azurerm_network_interface" "main" {
 
 # container registry
 resource "azurerm_container_registry" "main" {
-  resource_group_name           = azurerm_resource_group.main.name
-  location                      = azurerm_resource_group.main.location
-  name                          = "acr${var.environment}${random_id.acr_suffix.hex}"
-  sku                           = "Basic"
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+  name                = "acr${var.environment}${random_id.acr_suffix.hex}"
+  sku                 = "Basic"
 
   tags = local.common_tags
 }
