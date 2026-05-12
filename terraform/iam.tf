@@ -15,15 +15,10 @@ output "assigned_user_ids" {
   value = var.team_members
 }
 
-# Ensure a service principal exists in this tenant for the app.
-resource "azuread_service_principal" "github_actions_sp" {
-  client_id    = var.client_id
-  use_existing = true
-}
-
-# 2. Establish OIDC Trust (No passwords needed)
+# 2. Optionally manage GitHub OIDC trust via Graph.
 resource "azuread_application_federated_identity_credential" "github_oidc" {
-  application_id = azuread_service_principal.github_actions_sp.application_id
+  count          = var.manage_github_oidc_credential ? 1 : 0
+  application_id = var.application_object_id
   display_name   = "github-main-branch-oidc"
   description    = "GitHub Actions OIDC trust for main branch"
   audiences      = ["api://AzureADTokenExchange"]
@@ -36,13 +31,13 @@ resource "azuread_application_federated_identity_credential" "github_oidc" {
 resource "azurerm_role_assignment" "acr_push" {
   scope                            = azurerm_container_registry.main.id
   role_definition_name             = "AcrPush"
-  principal_id                     = azuread_service_principal.github_actions_sp.object_id
+  principal_id                     = var.service_principal_object_id
   skip_service_principal_aad_check = true
 }
 
 output "github_actions_principal_id" {
   description = "Service principal object ID used for ACR role assignment"
-  value       = azuread_service_principal.github_actions_sp.object_id
+  value       = var.service_principal_object_id
 }
 
 output "github_oidc_subject" {
