@@ -13,10 +13,6 @@ permissions:
   contents: read
   packages: write
 
-env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository_owner }}/hub-of-heroes
-
 jobs:
   test:
     name: Lint & Test
@@ -44,9 +40,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Set lowercase image name
+        id: vars
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "IMAGE_SHA=ghcr.io/${OWNER}/hub-of-heroes:${{ github.sha }}" >> $GITHUB_ENV
+          echo "IMAGE_LATEST=ghcr.io/${OWNER}/hub-of-heroes:latest" >> $GITHUB_ENV
+
       - uses: docker/login-action@v3
         with:
-          registry: ${{ env.REGISTRY }}
+          registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
@@ -55,8 +58,8 @@ jobs:
           context: app
           push: true
           tags: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+            ${{ env.IMAGE_SHA }}
+            ${{ env.IMAGE_LATEST }}
           build-args: APP_VERSION=${{ github.sha }}
 
   deploy:
@@ -64,10 +67,14 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     env:
-      IMAGE: ghcr.io/${{ github.repository_owner }}/hub-of-heroes:${{ github.sha }}
       DEPLOY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       DEPLOY_ACTOR: ${{ github.actor }}
     steps:
+      - name: Set lowercase image
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "IMAGE=ghcr.io/${OWNER}/hub-of-heroes:${{ github.sha }}" >> $GITHUB_ENV
+
       - name: Deploy via SSH with auto-rollback
         uses: appleboy/ssh-action@v1
         with:
