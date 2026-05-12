@@ -15,20 +15,15 @@ output "assigned_user_ids" {
   value = var.team_members
 }
 
-# 1. Reuse existing App Registration by client ID
-data "azuread_application" "github_actions" {
-  client_id = var.client_id
-}
-
 # Ensure a service principal exists in this tenant for the app.
 resource "azuread_service_principal" "github_actions_sp" {
-  client_id    = data.azuread_application.github_actions.client_id
+  client_id    = var.client_id
   use_existing = true
 }
 
 # 2. Establish OIDC Trust (No passwords needed)
 resource "azuread_application_federated_identity_credential" "github_oidc" {
-  application_id = data.azuread_application.github_actions.id
+  application_id = azuread_service_principal.github_actions_sp.application_id
   display_name   = "github-main-branch-oidc"
   description    = "GitHub Actions OIDC trust for main branch"
   audiences      = ["api://AzureADTokenExchange"]
