@@ -1,0 +1,7 @@
+---
+# DESIGN JUSTIFICATION: Use handlers to restart the Nginx service only when configuration 
+# or content changes occur, optimizing execution time and preventing unnecessary downtime.
+- name: restart nginx
+  ansible.builtin.service:
+    name: nginx
+    state: restarted
