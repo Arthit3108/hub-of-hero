@@ -1,0 +1,36 @@
+---
+# DESIGN JUSTIFICATION: Install Nginx to serve as the web server for our dummy application, 
+# allowing the CI/CD pipeline to perform health checks and demonstrate rollback capabilities.
+- name: Install Nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: yes
+
+# DESIGN JUSTIFICATION: Deploy a custom index.html to clearly identify the application version (v1).
+# This provides a measurable target for the automated testing pipeline.
+- name: Create a custom index.html (Dummy App v1)
+  ansible.builtin.copy:
+    dest: /var/www/html/index.html
+    content: |
+      <!DOCTYPE html>
+      <html>
+      <head>
+          <title>Suit Analysis App</title>
+      </head>
+      <body>
+          <h1>Hello from Stark Industry v1</h1>
+          <p>Managed entirely by Ansible Configuration Management.</p>
+      </body>
+      </html>
+  # DESIGN JUSTIFICATION: Trigger the Nginx restart handler only when the HTML content changes,
+  # ensuring the web server serves the latest version immediately.
+  notify: restart nginx
+
+# DESIGN JUSTIFICATION: Ensure Nginx is enabled on boot to maintain high availability 
+# in case the Azure VM is rebooted.
+- name: Ensure Nginx service is running and enabled
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: yes
