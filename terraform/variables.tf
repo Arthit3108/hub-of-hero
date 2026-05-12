@@ -9,6 +9,11 @@ variable "subscription_id" {
   type        = string
 }
 
+variable "client_id" {
+  description = "Existing Azure AD application (service principal app) client ID for GitHub OIDC"
+  type        = string
+}
+
 variable "location" {
   description = "Azure region"
   type        = string
@@ -92,4 +97,10 @@ variable "admin_ssh_keys" {
 variable "team_members" {
   description = "List of team member emails to grant access"
   type        = list(string)
+}
+
+variable "github_oidc_subject" {
+  description = "GitHub OIDC subject claim allowed for this repo/workflow"
+  type        = string
+  default     = "repo:Chayut13/hub-of-heroes:ref:refs/heads/main"
 }
