@@ -10,6 +10,11 @@ on:
       - ".github/workflows/apply_terraform.yaml"
       - ".github/workflows/cicd.yaml"
   workflow_dispatch:
+    inputs:
+      simulate_failure:
+        description: 'Set true to test rollback (/health returns 503)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -69,6 +74,9 @@ jobs:
     needs: [changes, test]
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
 
@@ -99,9 +107,13 @@ jobs:
     needs: [changes, build]
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     env:
       DEPLOY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       DEPLOY_ACTOR: ${{ github.actor }}
+      SIMULATE_FAILURE: ${{ inputs.simulate_failure || 'false' }}
     steps:
       - name: Set lowercase image
         run: |
@@ -114,7 +126,7 @@ jobs:
           host: ${{ secrets.VM_HOST }}
           username: azureadmin
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          envs: IMAGE,DEPLOY_TOKEN,DEPLOY_ACTOR
+          envs: IMAGE,DEPLOY_TOKEN,DEPLOY_ACTOR,SIMULATE_FAILURE
           script: |
             set -e
 
@@ -124,6 +136,8 @@ jobs:
             # Authenticate and pull new image
             echo "${DEPLOY_TOKEN}" | docker login ghcr.io -u "${DEPLOY_ACTOR}" --password-stdin
             docker pull "${IMAGE}"
+            # Drop credentials from disk now that the pull is done
+            docker logout ghcr.io
 
             # Swap container
             docker stop hub-of-heroes 2>/dev/null || true
@@ -132,6 +146,7 @@ jobs:
               --name hub-of-heroes \
               --restart unless-stopped \
               -p 3000:3000 \
+              -e SIMULATE_FAILURE="${SIMULATE_FAILURE}" \
               "${IMAGE}"
 
             # Health check — poll /health up to 60s
