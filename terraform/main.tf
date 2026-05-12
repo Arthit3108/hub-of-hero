@@ -126,7 +126,6 @@ resource "azurerm_container_registry" "main" {
   location                      = azurerm_resource_group.main.location
   name                          = "acr${var.environment}${random_id.acr_suffix.hex}"
   sku                           = "Basic"
-  public_network_access_enabled = false
 
   tags = local.common_tags
 }
