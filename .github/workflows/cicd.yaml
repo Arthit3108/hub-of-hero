@@ -42,13 +42,17 @@ jobs:
           filters: |
             app:
               - 'app/**'
+              - '.github/workflows/cicd.yaml'
             terraform:
               - 'terraform/**'
               - '.github/workflows/apply_terraform.yaml'
               - '.github/workflows/terraform.yaml'
+              - '.github/workflows/cicd.yaml'
             ansible:
               - 'ansible/**'
               - '.github/workflows/apply_ansible.yaml'
+              - '.github/workflows/cicd.yaml'
+
 
   terraform_apply:
     name: Terraform Apply
