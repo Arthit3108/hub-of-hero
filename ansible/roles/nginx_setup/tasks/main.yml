@@ -7,24 +7,93 @@
     state: present
     update_cache: yes
 
-# DESIGN JUSTIFICATION: Deploy a custom index.html to clearly identify the application version (v1).
-# This provides a measurable target for the automated testing pipeline.
-- name: Create a custom index.html (Dummy App v1)
+# DESIGN JUSTIFICATION: Configure Nginx as a Reverse Proxy to connect Frontend (Port 80) to Backend Docker (Port 3000)
+- name: Configure Nginx Reverse Proxy for Node.js API
+  ansible.builtin.copy:
+    dest: /etc/nginx/sites-available/default
+    content: |
+      server {
+          listen 80 default_server;
+          listen [::]:80 default_server;
+          root /var/www/html;
+          index index.html index.htm;
+          server_name _;
+
+          location / {
+              try_files $uri $uri/ =404;
+          }
+
+          location /api/ {
+              proxy_pass http://localhost:3000/api/;
+              proxy_http_version 1.1;
+              proxy_set_header Upgrade $http_upgrade;
+              proxy_set_header Connection 'upgrade';
+              proxy_set_header Host $host;
+              proxy_cache_bypass $http_upgrade;
+          }
+
+          location /health {
+              proxy_pass http://localhost:3000/health;
+          }
+      }
+  notify: restart nginx
+
+# DESIGN JUSTIFICATION: Deploy a modern dashboard that acts as the Frontend, calling the Backend via Reverse Proxy.
+- name: Create Frontend UI (index.html)
   ansible.builtin.copy:
     dest: /var/www/html/index.html
     content: |
       <!DOCTYPE html>
-      <html>
+      <html lang="en">
       <head>
-          <title>Suit Analysis App</title>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>Hub of Heroes Dashboard</title>
+          <style>
+              :root { --bg: #0f0f17; --text: #f8fafc; --primary: #4f46e5; }
+              body { font-family: 'Inter', system-ui, sans-serif; background-color: var(--bg); color: var(--text); padding: 2rem; display: flex; flex-direction: column; align-items: center; }
+              .header { text-align: center; margin-bottom: 2rem; background: linear-gradient(135deg, #6366f1, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+              .dashboard { background: rgba(30, 30, 47, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); border-radius: 1rem; padding: 2rem; width: 100%; max-width: 800px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); }
+              .hero-card { background: rgba(255,255,255,0.05); margin: 1rem 0; padding: 1.5rem; border-radius: 0.5rem; border-left: 4px solid var(--primary); transition: transform 0.2s; }
+              .hero-card:hover { transform: translateX(10px); background: rgba(255,255,255,0.1); }
+              .status { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.875rem; font-weight: bold; background: #10b981; color: white; margin-bottom: 1rem; }
+              .error { background: #ef4444; }
+          </style>
       </head>
       <body>
-          <h1>Hello from Stark Industry v1</h1>
-          <p>Managed entirely by Ansible Configuration Management.</p>
+          <div class="dashboard">
+              <h1 class="header">🛡️ Hub of Heroes Terminal</h1>
+              <div id="api-status">Connecting to Backend API...</div>
+              <div id="heroes-list"></div>
+          </div>
+          <script>
+              async function fetchHeroes() {
+                  try {
+                      // Fetch from Nginx Reverse Proxy which routes to Docker Backend
+                      const res = await fetch('/api/heroes');
+                      if (!res.ok) throw new Error('API returning errors');
+                      const data = await res.json();
+                      
+                      document.getElementById('api-status').innerHTML = '<span class="status">🟢 Backend API Connected (via Nginx)</span>';
+                      const list = document.getElementById('heroes-list');
+                      list.innerHTML = '';
+                      
+                      const heroes = Array.isArray(data) ? data : (data.data || [data]);
+                      heroes.forEach(h => {
+                          list.innerHTML += `<div class="hero-card">
+                              <h3 style="margin:0 0 0.5rem 0">${h.name || h.id || 'Unknown Hero'}</h3>
+                              <p style="margin:0; opacity:0.8; font-size:0.9rem">${JSON.stringify(h).substring(0, 100)}...</p>
+                          </div>`;
+                      });
+                  } catch (err) {
+                      document.getElementById('api-status').innerHTML = '<span class="status error">🔴 Backend Disconnected</span>';
+                      document.getElementById('heroes-list').innerHTML = `<p class="error">Error: ${err.message}</p>`;
+                  }
+              }
+              fetchHeroes();
+          </script>
       </body>
       </html>
-  # DESIGN JUSTIFICATION: Trigger the Nginx restart handler only when the HTML content changes,
-  # ensuring the web server serves the latest version immediately.
   notify: restart nginx
 
 # DESIGN JUSTIFICATION: Ensure Nginx is enabled on boot to maintain high availability 
