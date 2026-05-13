@@ -34,7 +34,7 @@ variable "application_object_id" {
 variable "location" {
   description = "Azure region"
   type        = string
-  default     = "southeastasia"
+  default     = "eastasia"
 }
 
 variable "environment" {
@@ -84,7 +84,7 @@ variable "vm_name" {
 variable "vm_size" {
   description = "Vm Size"
   type        = string
-  default     = "Standard_B2as_v2"
+  default     = "Standard_B1s"
 }
 
 variable "admin_username" {
