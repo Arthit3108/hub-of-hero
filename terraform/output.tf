@@ -32,3 +32,13 @@ output "ssh_command" {
   description = "คำสั่ง SSH เข้า VM"
   value       = "ssh ${var.admin_username}@${azurerm_public_ip.main.ip_address}"
 }
+
+output "acr_login_server" {
+  description = "ACR Login Server URL"
+  value       = azurerm_container_registry.main.login_server
+}
+
+output "acr_name" {
+  description = "ACR Name"
+  value       = azurerm_container_registry.main.name
+}

@@ -44,3 +44,10 @@ output "github_oidc_subject" {
   description = "Configured subject claim trusted for GitHub OIDC"
   value       = var.github_oidc_subject
 }
+
+# 4. Assign the "AcrPull" role to the VM's Managed Identity
+resource "azurerm_role_assignment" "acr_pull" {
+  scope                = azurerm_container_registry.main.id
+  role_definition_name = "AcrPull"
+  principal_id         = azurerm_linux_virtual_machine.main.identity[0].principal_id
+}
