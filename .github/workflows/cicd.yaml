@@ -7,7 +7,9 @@ on:
     paths:
       - "app/**"
       - "terraform/**"
+      - "ansible/**"
       - ".github/workflows/apply_terraform.yaml"
+      - ".github/workflows/apply_ansible.yaml"
       - ".github/workflows/cicd.yaml"
   workflow_dispatch:
     inputs:
@@ -22,31 +24,18 @@ permissions:
   id-token: write
   
 jobs:
-  changes:
-    name: Detect Changes
-    runs-on: ubuntu-latest
-    outputs:
-      terraform: ${{ steps.filter.outputs.terraform }}
-      app: ${{ steps.filter.outputs.app }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Filter paths
-        id: filter
-        uses: dorny/paths-filter@v3
-        with:
-          filters: |
-            terraform:
-              - 'terraform/**'
-              - '.github/workflows/apply_terraform.yaml'
-            app:
-              - 'app/**'
-
   terraform_apply:
     name: Terraform Apply
-    needs: changes
-    if: needs.changes.outputs.terraform == 'true'
     uses: ./.github/workflows/apply_terraform.yaml
+    secrets: inherit
+  
+  ansible_apply:
+    name: Ansible Apply
+    needs: terraform_apply
+    uses: ./.github/workflows/apply_ansible.yaml
+    with:
+      ssh_command: ${{ needs.terraform_apply.outputs.ssh_command }}
+      web_url: ${{ needs.terraform_apply.outputs.web_url }}
     secrets: inherit
 
   test:
