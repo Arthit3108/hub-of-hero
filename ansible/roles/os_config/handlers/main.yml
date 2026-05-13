@@ -1,7 +1,9 @@
 ---
-# DESIGN JUSTIFICATION: Use handlers for service restarts to ensure they only trigger once 
+# DESIGN JUSTIFICATION: Use handlers for service restarts to ensure they only trigger once
 # at the end of the playbook if changes were made.
+# NOTE: Azure VMs use chrony/Azure Time Sync instead of systemd-timesyncd,
+# so we use timedatectl to enable NTP which works across all Ubuntu variants.
 - name: restart_systemd_timesyncd
-  ansible.builtin.service:
-    name: systemd-timesyncd
-    state: restarted
+  ansible.builtin.command:
+    cmd: timedatectl set-ntp true
+  changed_when: false
