@@ -34,7 +34,7 @@ variable "application_object_id" {
 variable "location" {
   description = "Azure region"
   type        = string
-  default     = "southeastasia"
+  default     = "australiaeast"
 }
 
 variable "environment" {
