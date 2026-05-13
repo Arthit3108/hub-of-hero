@@ -130,7 +130,7 @@ jobs:
 
   deploy:
     name: Deploy & Rollback
-    needs: [changes, terraform_apply, build]
+    needs: [changes, terraform_apply, ansible_apply, build]
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     permissions:
