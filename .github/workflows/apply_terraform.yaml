@@ -10,6 +10,21 @@ on:
       ssh_command:
         description: SSH command from Terraform output
         value: ${{ jobs.apply.outputs.ssh_command }}
+      resource_group_name:
+        description: Resource group name from Terraform output
+        value: ${{ jobs.apply.outputs.resource_group_name }}
+      vm_name:
+        description: VM name from Terraform output
+        value: ${{ jobs.apply.outputs.vm_name }}
+      vm_public_ip:
+        description: VM public IP from Terraform output
+        value: ${{ jobs.apply.outputs.vm_public_ip }}
+      acr_name:
+        description: ACR name from Terraform output
+        value: ${{ jobs.apply.outputs.acr_name }}
+      acr_login_server:
+        description: ACR login server from Terraform output
+        value: ${{ jobs.apply.outputs.acr_login_server }}
 
 permissions:
   contents: read
@@ -36,6 +51,11 @@ jobs:
     outputs:
       web_url: ${{ steps.tf_outputs.outputs.web_url }}
       ssh_command: ${{ steps.tf_outputs.outputs.ssh_command }}
+      resource_group_name: ${{ steps.tf_outputs.outputs.resource_group_name }}
+      vm_name: ${{ steps.tf_outputs.outputs.vm_name }}
+      vm_public_ip: ${{ steps.tf_outputs.outputs.vm_public_ip }}
+      acr_name: ${{ steps.tf_outputs.outputs.acr_name }}
+      acr_login_server: ${{ steps.tf_outputs.outputs.acr_login_server }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -66,6 +86,11 @@ jobs:
           terraform output -json > terraform-outputs.json
           echo "web_url=$(jq -r '.web_url.value // empty' terraform-outputs.json)" >> "$GITHUB_OUTPUT"
           echo "ssh_command=$(jq -r '.ssh_command.value // empty' terraform-outputs.json)" >> "$GITHUB_OUTPUT"
+          echo "resource_group_name=$(jq -r '.resource_group_name.value // empty' terraform-outputs.json)" >> "$GITHUB_OUTPUT"
+          echo "vm_name=$(jq -r '.vm_name.value // empty' terraform-outputs.json)" >> "$GITHUB_OUTPUT"
+          echo "vm_public_ip=$(jq -r '.vm_public_ip.value // empty' terraform-outputs.json)" >> "$GITHUB_OUTPUT"
+          echo "acr_name=$(jq -r '.acr_name.value // empty' terraform-outputs.json)" >> "$GITHUB_OUTPUT"
+          echo "acr_login_server=$(jq -r '.acr_login_server.value // empty' terraform-outputs.json)" >> "$GITHUB_OUTPUT"
         working-directory: terraform
 
       - name: Upload Terraform Outputs

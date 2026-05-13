@@ -31,6 +31,7 @@ jobs:
     outputs:
       terraform: ${{ steps.filter.outputs.terraform }}
       app: ${{ steps.filter.outputs.app }}
+      ansible: ${{ steps.filter.outputs.ansible }}
     steps:
       - uses: actions/checkout@v4
 
@@ -41,15 +42,25 @@ jobs:
           filters: |
             app:
               - 'app/**'
+            terraform:
+              - 'terraform/**'
+              - '.github/workflows/apply_terraform.yaml'
+              - '.github/workflows/terraform.yaml'
+            ansible:
+              - 'ansible/**'
+              - '.github/workflows/apply_ansible.yaml'
 
   terraform_apply:
     name: Terraform Apply
+    needs: changes
+    if: needs.changes.outputs.terraform == 'true' || needs.changes.outputs.ansible == 'true' || needs.changes.outputs.app == 'true'
     uses: ./.github/workflows/apply_terraform.yaml
     secrets: inherit
   
   ansible_apply:
     name: Ansible Apply
-    needs: terraform_apply
+    needs: [changes, terraform_apply]
+    if: needs.changes.outputs.terraform == 'true' || needs.changes.outputs.ansible == 'true'
     uses: ./.github/workflows/apply_ansible.yaml
     with:
       ssh_command: ${{ needs.terraform_apply.outputs.ssh_command }}
@@ -79,27 +90,30 @@ jobs:
 
   build:
     name: Build & Push Image
-    needs: [changes, test]
+    needs: [changes, terraform_apply, test]
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
+      id-token: write
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set lowercase image name
-        id: vars
-        run: |
-          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
-          echo "IMAGE_SHA=ghcr.io/${OWNER}/hub-of-heroes:${{ github.sha }}" >> $GITHUB_ENV
-          echo "IMAGE_LATEST=ghcr.io/${OWNER}/hub-of-heroes:latest" >> $GITHUB_ENV
-
-      - uses: docker/login-action@v3
+      - name: Azure Login (OIDC)
+        uses: azure/login@v2
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Login Docker to ACR
+        run: az acr login --name "${{ needs.terraform_apply.outputs.acr_name }}"
+
+      - name: Set ACR image tags
+        run: |
+          ACR_LOGIN_SERVER="${{ needs.terraform_apply.outputs.acr_login_server }}"
+          echo "IMAGE_SHA=${ACR_LOGIN_SERVER}/hub-of-heroes:${{ github.sha }}" >> "$GITHUB_ENV"
+          echo "IMAGE_LATEST=${ACR_LOGIN_SERVER}/hub-of-heroes:latest" >> "$GITHUB_ENV"
 
       - uses: docker/build-push-action@v5
         with:
@@ -112,40 +126,57 @@ jobs:
 
   deploy:
     name: Deploy & Rollback
-    needs: [changes, build]
+    needs: [changes, terraform_apply, build]
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: read
+      id-token: write
     env:
-      DEPLOY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      DEPLOY_ACTOR: ${{ github.actor }}
       SIMULATE_FAILURE: ${{ inputs.simulate_failure || 'false' }}
+      IMAGE: ${{ needs.terraform_apply.outputs.acr_login_server }}/hub-of-heroes:${{ github.sha }}
+      ACR_NAME: ${{ needs.terraform_apply.outputs.acr_name }}
+      ACR_LOGIN_SERVER: ${{ needs.terraform_apply.outputs.acr_login_server }}
     steps:
-      - name: Set lowercase image
+      - name: Azure Login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Get ACR Pull Token
         run: |
-          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
-          echo "IMAGE=ghcr.io/${OWNER}/hub-of-heroes:${{ github.sha }}" >> $GITHUB_ENV
+          TOKEN=$(az acr login --name "${ACR_NAME}" --expose-token --query accessToken -o tsv)
+          if [ -z "${TOKEN}" ]; then
+            echo "Failed to obtain ACR access token."
+            exit 1
+          fi
+          echo "ACR_PULL_TOKEN=${TOKEN}" >> "$GITHUB_ENV"
 
       - name: Deploy via SSH with auto-rollback
         uses: appleboy/ssh-action@v1
+        env:
+          IMAGE: ${{ env.IMAGE }}
+          ACR_LOGIN_SERVER: ${{ env.ACR_LOGIN_SERVER }}
+          ACR_PULL_TOKEN: ${{ env.ACR_PULL_TOKEN }}
+          SIMULATE_FAILURE: ${{ env.SIMULATE_FAILURE }}
         with:
           host: ${{ secrets.VM_HOST }}
           username: azureadmin
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          envs: IMAGE,DEPLOY_TOKEN,DEPLOY_ACTOR,SIMULATE_FAILURE
+          envs: IMAGE,ACR_LOGIN_SERVER,ACR_PULL_TOKEN,SIMULATE_FAILURE
           script: |
             set -e
 
             # Save current running image for rollback
             PREVIOUS=$(docker inspect hub-of-heroes --format='{{.Config.Image}}' 2>/dev/null || true)
 
-            # Authenticate and pull new image
-            echo "${DEPLOY_TOKEN}" | docker login ghcr.io -u "${DEPLOY_ACTOR}" --password-stdin
+            # Authenticate and pull new image from ACR
+            echo "${ACR_PULL_TOKEN}" | docker login "${ACR_LOGIN_SERVER}" -u "00000000-0000-0000-0000-000000000000" --password-stdin
             docker pull "${IMAGE}"
             # Drop credentials from disk now that the pull is done
-            docker logout ghcr.io
+            docker logout "${ACR_LOGIN_SERVER}" || true
 
             # Swap container
             docker stop hub-of-heroes 2>/dev/null || true
