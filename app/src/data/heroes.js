@@ -1,6 +1,6 @@
 'use strict';
 
-// In-memory data store
+// In-memory data storage
 // หมายเหตุ: data จะหายเมื่อ restart - เหมาะกับ demo CI/CD ที่เน้น pipeline ไม่ใช่ persistence
 let heroes = [];
 let nextId = 1;
