@@ -40,7 +40,7 @@ variable "location" {
 variable "environment" {
   description = "The environment name (dev, uat, prod)"
   type        = string
-  default     = "dev"
+  default     = "uat"
 
   validation {
     condition     = contains(["dev", "uat", "prod"], var.environment)
@@ -52,7 +52,7 @@ variable "environment" {
 variable "resource_group_name" {
   description = "Azure resource group name"
   type        = string
-  default     = "hub-of-hero"
+  default     = "hero-hub"
 }
 
 # Network
