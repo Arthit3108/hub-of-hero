@@ -34,7 +34,7 @@ variable "application_object_id" {
 variable "location" {
   description = "Azure region"
   type        = string
-  default     = "eastasia"
+  default     = "southeastasia"
 }
 
 variable "environment" {
@@ -52,7 +52,7 @@ variable "environment" {
 variable "resource_group_name" {
   description = "Azure resource group name"
   type        = string
-  default     = "rg-main"
+  default     = "hub-of-hero"
 }
 
 # Network
