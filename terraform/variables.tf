@@ -84,7 +84,7 @@ variable "vm_name" {
 variable "vm_size" {
   description = "Vm Size"
   type        = string
-  default     = "Standard_B1s"
+  default     = "Standard_B2ts_v2"
 }
 
 variable "admin_username" {
