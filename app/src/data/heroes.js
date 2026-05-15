@@ -10,9 +10,10 @@ function reset() {
     { id: 1, name: 'Iron Coder', power: 'Debug everything', team: 'Avengers' },
     { id: 2, name: 'Captain Deploy', power: 'Zero downtime deployments', team: 'Avengers' },
     { id: 3, name: 'Doctor Docker', power: 'Containerize anything', team: 'X-Men' },
-    { id: 4, name: 'The Pipeline', power: 'Automate all the things', team: 'X-Men' }
+    { id: 4, name: 'The Pipeline', power: 'Automate all the things', team: 'X-Men' },
+    { id: 5, name: 'The demo pipeline', power: 'Automate all the things', team: 'Demo' }
   ];
-  nextId = 5;
+  nextId = 6;
 }
 
 // Initialize ตอน import
